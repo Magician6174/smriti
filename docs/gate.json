@@ -1,0 +1,19 @@
+[
+  {"id":"job","type":"Memory","title":"गेट की मरम्मत","retention":"until_resolved"},
+  {"id":"me","type":"Entity","kind":"person","label":"मैं"},
+  {"id":"worker","type":"Entity","kind":"person","label":"गेट वाले"},
+  {"id":"o1","type":"Observation","source":"voice","speaker":"me","captured_at":"2026-12-31T10:00:00+05:30","recorded_at":"2026-12-31T10:00:01+05:30","text":"गेट वाले को दो हज़ार रुपये एडवांस दिए। बस दो काम तय हैं। कल कब्ज़ा बदलेंगे और शनिवार को कुंडी लगाएँगे।"},
+  {"id":"o2","type":"Observation","source":"voice","speaker":"me","captured_at":"2027-01-01T17:00:00+05:30","recorded_at":"2027-01-01T17:00:01+05:30","text":"गेट वाले ने कब्ज़ा बदल दिया। कुंडी अब शनिवार की जगह सोमवार को लगाएंगे।"},
+  {"id":"repair","type":"Commitment","memory":"job","actor":"worker","action":"गेट ठीक करना","scope":"complete","evidence":["o1"]},
+  {"id":"hinge","type":"Commitment","memory":"job","actor":"worker","parent":"repair","action":"कब्ज़ा बदलना","scope":"single","evidence":["o1"]},
+  {"id":"latch","type":"Commitment","memory":"job","actor":"worker","parent":"repair","action":"कुंडी लगाना","scope":"single","evidence":["o1"]},
+  {"id":"paid","type":"Event","memory":"job","kind":"payment","participants":[{"entity":"me","role":"payer"},{"entity":"worker","role":"recipient"}],"evidence":["o1"]},
+  {"id":"a1","type":"Assertion","memory":"job","subject":"paid","predicate":"amount","value":{"minor":200000,"currency":"INR"},"basis":"reported","evidence":["o1"]},
+  {"id":"a2","type":"Assertion","memory":"job","subject":"paid","predicate":"applies_to","value":{"commitment":"repair","purpose":"advance"},"basis":"reported","evidence":["o1"]},
+  {"id":"a3","type":"Assertion","memory":"job","subject":"hinge","predicate":"date","value":"2027-01-01","basis":"reported","evidence":["o1"]},
+  {"id":"a4","type":"Assertion","memory":"job","subject":"hinge","predicate":"status","value":"done","basis":"reported","evidence":["o2"]},
+  {"id":"a5","type":"Assertion","memory":"job","subject":"latch","predicate":"date","value":"2027-01-02","basis":"reported","evidence":["o1"]},
+  {"id":"a6","type":"Assertion","memory":"job","subject":"latch","predicate":"date","value":"2027-01-04","basis":"reported","evidence":["o2"],"replaces":"a5"},
+  {"id":"r1","type":"Reminder","memory":"job","target":"latch","trigger_at":"2027-01-02T17:00:00+05:30","state":"stopped","schedule_claim":"a5"},
+  {"id":"r2","type":"Reminder","memory":"job","target":"latch","trigger_at":"2027-01-04T17:00:00+05:30","state":"proposed","schedule_claim":"a6"}
+]
