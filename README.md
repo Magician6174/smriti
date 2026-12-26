@@ -4,7 +4,7 @@
 
 Smriti is a proposed Hindi-first voice companion for older adults who have difficulty remembering everyday conversations and commitments, including people experiencing memory changes after a stroke. Its goal is to support independence. It provides no diagnosis or treatment.
 
-**Project status — design stage, 26 December 2026.** This repository documents the proposed experience and engineering decisions for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon). No application has been implemented.
+**Project status — design stage, 26 December 2026.** This repository documents the proposed experience and engineering decisions for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon). A local Sarvam chat call succeeded. The companion workflows are still in design.
 
 ## Why Smriti?
 
@@ -29,6 +29,8 @@ On Friday, a notification invites the user to check in.
 Smriti moves the follow-up to Saturday. A visit alone would still leave the repair unconfirmed. Once the user confirms the repair, reminders stop. Temporary details can expire under the user's retention preferences.
 
 ## Design notes
+
+- [Discussion and decisions](docs/decisions.md) records how the design evolved and the scenarios we plan to test.
 
 - [Product and demo plan](docs/product.md) covers the intended users, interaction, scope, schedule and evaluation.
 - [Memory and architecture](docs/memory.md) traces an evolving loan, explains how forgetting works, and records unresolved engineering decisions.

@@ -4,7 +4,7 @@
 
 ## Working model
 
-Use a temporal knowledge graph to represent evolving memories. The graph is the agreed design direction. The following ontology, storage choices and retention defaults are proposals for review.
+Use a temporal knowledge graph to represent evolving memories. Each memory has its own node. Commitments keep their identity through revisions. See the [decision record](decisions.md) for examples. Field names, storage choices and retention defaults remain proposals.
 
 A conversation provides observations. Observations can describe events, create obligations or correct earlier claims. A question about the present should use the latest supported state. A question about the past should use evidence from the relevant period, subject to deletion.
 
@@ -34,6 +34,9 @@ graph LR
 
 | Record | Information to preserve |
 |---|---|
+| Memory | Stable identity for a topic or episode, linked observations, scope and retention |
+| Relationship | Participants, role, validity period and evidence. Track interaction frequency separately |
+| Assistant action | Linked reminder, channel, timestamp, observed result and optional acknowledgement |
 | Evidence | Source, recording time, transcript excerpt, speaker if known, consent and optional audio reference |
 | Entity | Person, place or object with aliases and unresolved identity candidates |
 | Event or claim | Participants, roles, amount or other attributes, event time, evidence and whether reported or inferred |
@@ -43,7 +46,7 @@ graph LR
 
 Keep recording time separate from event time. Resolve relative expressions against the original conversation time and timezone. Preserve the original words. For a recording made on Saturday, December 26, 2026, the upcoming Friday is January 1, 2027. An import timestamp alone cannot establish what “शुक्रवार” meant. Use tense and context for “कल” and ask when the distinction matters.
 
-Use explicit links for corrections and superseded commitments. Preserve earlier evidence until retention or deletion requires removal. Track three independent dimensions.
+Link revisions to the same commitment. Supersede an earlier claim or schedule when it changes. Preserve earlier evidence until retention or deletion requires removal. Track three independent dimensions.
 
 - **Outcome** can be pending, partially fulfilled, reported complete, uncertain or cancelled.
 - **Reminder delivery** can be scheduled, delivered, snoozed, failed or stopped.

@@ -8,6 +8,8 @@ The primary user is an older Hindi speaker who can manage everyday activities bu
 
 Prioritize Hindi, English and mixed Hindi-English speech. Start with a mobile-friendly web interface and test actual notification delivery early. Support intentional voice notes and imports of existing call recordings with informed consent. Manual import still requires someone to remember to initiate it. This remains a limitation.
 
+Everyday interactions should work entirely by voice after activation, including clarification, corrections and forgetting. Screen controls are optional aids. See the [spoken examples](decisions.md#speaking-without-names).
+
 ## Proposed interaction
 
 Use one large microphone button for saving, asking, correcting and closing tasks. Give distinct feedback when recording starts and when saving succeeds. Show readable Hindi text alongside spoken responses, with a replay control and a visible stop button. Keep recording upload separate from the everyday voice flow.
@@ -56,6 +58,6 @@ Stretch goals include a daily briefing, partial repayment calculations, person h
 
 ## Evaluation and budget
 
-Start with the four scenarios above. Expand toward 30–50 synthetic cases covering Hindi, English, Hinglish, negation, ambiguous dates, multiple speakers, corrections and missing evidence. Track amount and payment direction, speaker and task ownership, date accuracy, evidence support, correct abstentions, duplicate reminders, deletion failures, latency and credits per interaction. Treat invented payments or false completion claims as release blockers. No results have been measured.
+Start with the four scenarios above. Expand toward 30–50 synthetic cases covering Hindi, English, Hinglish, negation, ambiguous dates, multiple speakers, corrections and missing evidence. Track amount and payment direction, speaker and task ownership, date accuracy, evidence support, correct abstentions, duplicate reminders, deletion failures, latency and credits per interaction. Treat invented payments or false completion claims as release blockers. The first local chat call succeeded. Workflow metrics remain unmeasured.
 
 The initial budget is 100 Sarvam credits. A provisional split reserves 15 for transcription, 25 for extraction and recall, 10 for speech synthesis, 20 for integration tests, 20 for the demo and 10 for contingency. Check actual account pricing before estimating capacity. Reuse synthetic fixtures for repeatable tests.
