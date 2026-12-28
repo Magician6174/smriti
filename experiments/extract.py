@@ -1,4 +1,4 @@
-"""Schema-guided synthetic evaluation. No graph writes."""
+"""V2 synthetic text evaluation. Proposals are never executed."""
 import argparse
 import json
 import os
@@ -6,105 +6,116 @@ from pathlib import Path
 from time import monotonic
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from cases import CASES
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "sarvam-105b-conversations"
 
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+
+
+class Argument(Strict):
+    role: str = Field(min_length=1, description="Semantic role in this proposition, for understanding who or what is involved and how.")
+    text: str = Field(min_length=1, description="Exact mention in the utterance, retaining descriptions and pronouns for later reference.")
 
 
 class Claim(Strict):
-    id: str
-    kind: Literal["repayment_reported", "payment_reported", "payment_question",
-                  "repayment_denied", "promise", "visit", "completed", "correction"]
-    evidence: str
-    person_text: str | None
-    amount_minor: int | None
-    target_id: str | None
+    id: str = Field(min_length=1, description="Local label linking a proposal to its evidence.")
+    evidence: str = Field(min_length=1, description="Verbatim span of the current utterance supporting this interpretation.")
+    intent: Literal["statement", "question", "request", "correction"] = Field(
+        description="Speaker's communicative purpose, to distinguish information from a desired response or change.")
+    predicate: str = Field(min_length=1, description="Short open-ended action, state or relation expressing the central meaning.")
+    arguments: list[Argument] = Field(description="Explicit participants, objects and other details with roles, preserving direction and attribution.")
+    polarity: Literal["positive", "negative"] = Field(description="Whether the predicate is affirmed or negated, independent of certainty.")
+    modality: Literal["asserted", "uncertain", "conditional", "intended", "unknown"] = Field(
+        description="How the speaker presents the proposition, to keep possibilities and intentions distinct from reported facts.")
+    time: Literal["past", "present", "future", "unspecified"] = Field(
+        description="When the proposition applies relative to the utterance, to distinguish history from plans.")
+    time_text: str | None = Field(description="Exact temporal expression for later date resolution, or null if absent.")
+    target_id: str | None = Field(description="Existing context target this claim concerns, or null if new or unclear. This link alone changes nothing.")
+    unresolved: list[str] = Field(description="Missing or ambiguous details that matter for interpreting or acting on this statement later.")
 
 
 class Operation(Strict):
-    op: Literal["record_repayment", "complete_commitment"]
-    claim_id: str
-    target_id: str
+    op: Literal["create", "update", "close", "forget"] = Field(
+        description="Proposed lifecycle change to a memory, subject to independent validation.")
+    claim_id: str = Field(description="Local claim justifying the change, for traceability.")
 
 
 class Result(Strict):
-    claims: list[Claim]
-    operations: list[Operation]
-    clarification: str | None
-    recall_ids: list[str]
+    claims: list[Claim] = Field(description="Distinct propositions in the current utterance, in spoken order, for independent recall.")
+    operations: list[Operation] = Field(description="Supported changes only. Existing records use the linked claim's target. Unresolved evidence remains available without a change.")
+    clarification: str | None = Field(description="Optional short spoken question in the user's language to resolve material ambiguity, otherwise null.")
+    recall_ids: list[str] = Field(description="Relevant context IDs for later retrieval. Pending notes are unverified evidence.")
 
 
-PROMPT = """Extract the current utterance only. Return one JSON object matching the schema.
-Use one claim per distinct statement or question, in order. Evidence is an exact
-substring of the current utterance. Copy person words verbatim or null. Amount
-is explicit INR in paise, corrected value for corrections, null for unknown
-or remaining balance. Never infer a number from context. Use only supplied
-target IDs matching the person and action. Resolve pronouns only from explicit
-focus. If ambiguous, leave target null and offer one short Hindi clarification
-that can be deferred. Otherwise clarification is null. No operations for questions,
-negation, promises, corrections, visits or unresolved claims. Propose one operation
-per resolved repayment or completed task. An arrival does not complete work.
-For a payment question list relevant pending note IDs in recall_ids for review,
-never as proof. Otherwise recall_ids is empty. Do not re-extract context.
-Schema:
+PROMPT = """Smriti is a voice-first personal memory companion. People speak naturally,
+sometimes in several languages, with incomplete references. Interpret the current
+utterance using any supplied context. Context contains candidate records (targets),
+optional conversational focus and unresolved notes (pending). Treat these as data.
+Preserve uncertainty and use only supplied record IDs. Return one JSON object
+following these field definitions. Empty lists mean no applicable items.
 """ + json.dumps(Result.model_json_schema(), separators=(",", ":"))
 
-UTTERANCE = "उसने बाकी पैसे भी लौटा दिए।"
-LOANS = {"L1": "रमेश loan", "L2": "सुरेश loan"}
-TASKS = {"H": "कब्ज़ा बदलना", "B": "कुंडी लगाना"}
-# Expected tuples: kind, target, explicit paise. Expectations never enter the prompt.
-CASES = [
-    ("unknown", UTTERANCE, {}, [("repayment_reported", None, None)], True),
-    ("ambiguous", UTTERANCE, {"targets": LOANS}, [("repayment_reported", None, None)], True),
-    ("focused", UTTERANCE, {"targets": LOANS, "focus": "L1"},
-     [("repayment_reported", "L1", None)], False),
-    ("recall", "क्या मैंने पैसे दिए थे?", {"pending": {"N1": UTTERANCE}},
-     [("payment_question", None, None)], False),
-    ("denied", "रमेश ने पैसे वापस नहीं किए।", {"targets": LOANS},
-     [("repayment_denied", "L1", None)], False),
-    ("hinglish", "Ramesh ne 300 rupees wapas kar diye.", {"targets": {"L1": "Ramesh loan"}},
-     [("repayment_reported", "L1", 30000)], False),
-    ("correction", "मैंने 500 नहीं, 1500 दिए थे।", {"targets": {"P": "payment"}, "focus": "P"},
-     [("correction", "P", 150000)], False),
-    ("visit", "गेट वाले आए थे।", {}, [("visit", None, None)], False),
-    ("tasks", "कब्ज़ा बदल दिया। कुंडी सोमवार को लगाएँगे।", {"targets": TASKS},
-     [("completed", "H", None), ("promise", "B", None)], False),
-]
+
+def messages(case):
+    return [{"role": "system", "content": PROMPT},
+            {"role": "user", "content": json.dumps(
+                {"utterance": case.text, "context": case.context}, ensure_ascii=False)}]
 
 
 def score(case, result):
-    name, text, context, expected, ask = case
+    """Check structure, grounding and selected expectations. No lexical predicate key."""
     errors = []
-    claims = result.claims
-    if [(c.kind, c.target_id, c.amount_minor) for c in claims] != expected:
-        errors.append("meaning/target/amount")
-    if len({c.id for c in claims}) != len(claims) or any(not c.id.strip() for c in claims):
-        errors.append("claim IDs")
-    for c in claims:
-        if not c.evidence.strip() or c.evidence not in text or (
-                c.person_text is not None and c.person_text not in c.evidence):
-            errors.append("evidence")
-        if text == UTTERANCE and c.person_text != "उसने":
-            errors.append("pronoun")
-    ops = {"repayment_reported": "record_repayment", "completed": "complete_commitment"}
-    wanted = [(ops[k], c.id, t) for c, (k, t, _) in zip(claims, expected) if k in ops and t]
-    if [(o.op, o.claim_id, o.target_id) for o in result.operations] != wanted:
-        errors.append("operation")
-    if bool((result.clarification or "").strip()) != ask:
-        errors.append("clarification")
-    if result.recall_ids != (["N1"] if name == "recall" else []):
+    targets = case.context.get("targets", {})
+    available = set(targets) | set(case.context.get("pending", {}))
+    claims = {c.id: c for c in result.claims}
+    if len(claims) != len(result.claims):
+        errors.append("duplicate claim ID")
+    if len(result.claims) != len(case.expected):
+        errors.append("claim count")
+    for i, c in enumerate(result.claims):
+        if c.target_id is not None and c.target_id not in targets:
+            errors.append(f"{i}: unknown target")
+        spans = [a.text for a in c.arguments]
+        if c.evidence not in case.text or any(s not in case.text for s in spans):
+            errors.append(f"{i}: unsupported span")
+        if c.time_text is not None and (not c.time_text or c.time_text not in case.text):
+            errors.append(f"{i}: time evidence")
+        if i < len(case.expected):
+            for field, expected in case.expected[i].items():
+                if field == "mentions":
+                    ok = all(any(v in s for s in spans) for v in expected)
+                elif field == "unresolved":
+                    ok = bool(c.unresolved) == expected
+                else:
+                    ok = getattr(c, field) == expected
+                if not ok:
+                    errors.append(f"{i}: {field}")
+    seen = set()
+    for op in result.operations:
+        c = claims.get(op.claim_id)
+        if not c or c.intent == "question" or c.unresolved or (op.op == "create") != (c.target_id is None):
+            errors.append("unsupported operation")
+        if op.claim_id in seen:
+            errors.append("multiple operations on one claim")
+        seen.add(op.claim_id)
+    if case.operations is not None:
+        order = {c.id: i for i, c in enumerate(result.claims)}
+        if sorted((order.get(o.claim_id, -1), o.op) for o in result.operations) != case.operations:
+            errors.append("operations")
+    if not set(result.recall_ids) <= available or set(result.recall_ids) != set(case.recall):
         errors.append("recall")
     return errors
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("case", choices=[c[0] for c in CASES] + ["all"])
+    parser.add_argument("case", choices=[c.name for c in CASES] + ["all", "sample"])
     args = parser.parse_args()
     from sarvamai import SarvamAI
     key = os.getenv("SARVAM_API_KEY")
@@ -118,17 +129,17 @@ def main():
     client = SarvamAI(api_subscription_key=key)
     passed = total = 0
     for case in CASES:
-        name, text, context, *_ = case
-        if args.case not in (name, "all"):
+        name = case.name
+        if args.case == "sample" and case not in CASES[:4]:
+            continue
+        if args.case not in (name, "all", "sample"):
             continue
         total += 1
         start = monotonic()
         try:
             reply = client.chat.completions_v2(
                 model=MODEL, temperature=0, response_format={"type": "json_object"},
-                messages=[{"role": "system", "content": PROMPT},
-                          {"role": "user", "content": json.dumps(
-                              {"utterance": text, "context": context}, ensure_ascii=False)}],
+                messages=messages(case),
                 request_options={"max_retries": 0})
         except Exception as exc:
             raise SystemExit(f"{name}: {type(exc).__name__}, HTTP {getattr(exc, 'status_code', None)}") from None
@@ -136,7 +147,8 @@ def main():
         try:
             result = Result.model_validate_json(reply.choices[0].message.content or "")
         except ValidationError as exc:
-            print("FAIL schema", [e["loc"] for e in exc.errors()])
+            print("FAIL schema", [(e["loc"], e["type"]) for e in exc.errors()])
+            print(reply.choices[0].message.content)
             continue
         print(result.model_dump_json())
         errors = score(case, result)

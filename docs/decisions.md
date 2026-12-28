@@ -102,3 +102,7 @@ Use [schema-guided extraction](extraction.md) from the first experiment. Return 
 ## 28 December · Clarification can wait
 
 A person may recognize an earlier statement when it is replayed much later. Preserve the original evidence, timestamp and unresolved reference under a retention policy, even when conversational focus expires. Offer clarification without forcing a reply. A later question can retrieve the quote with a warning about uncertainty. Link only after clarification against current candidates. A report of someone returning money cannot establish that the user made an outgoing payment. See the [Phase 2 experiment](../experiments/README.md).
+
+## 28 December · Generalize the extraction experiment
+
+Replace the domain-specific V1 categories with independent semantic fields. Use one scenario description and a field glossary for all inputs. Leave predicates and roles open for the model to infer. Keep evaluation examples, prompt tuning and graph vocabulary approval separate. See [V2 extraction](extraction.md).

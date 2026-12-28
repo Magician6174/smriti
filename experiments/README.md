@@ -1,25 +1,23 @@
-# Phase 2 · Schema-guided extraction
+# Phase 2 · General extraction V2
 
-Run from the project root using the existing Sarvam SDK environment (sarvamai 0.1.52 and Pydantic 2). The offline suite uses synthetic objects and temporary SQLite storage. It requires no API key.
+Every call uses the same description of Smriti and field definitions generated from [the schema](extract.py). The only case data sent are the current utterance and context. [Synthetic fixtures](cases.py) hold expectations separately. No graph changes are executed.
+
+From the project root with the existing Sarvam SDK and Pydantic 2 environment, run the offline tests.
 
 ```sh
 .venv/bin/python -m unittest discover -s experiments -v
 ```
 
-For one live call with two plausible loans, run the first command. The second runs all nine synthetic cases including that one. Each case requests one completion with retries disabled. Credentials come from SARVAM_API_KEY or the local .env file.
+For live evaluation choose one command. The sample runs four calls covering an uncertain location, a family relationship, an ambiguous destination and two related tasks. The full run includes the sample and uses 23 calls. A case name runs just that case.
 
 ```sh
-.venv/bin/python experiments/extract.py ambiguous
+.venv/bin/python experiments/extract.py sample
 .venv/bin/python experiments/extract.py all
+.venv/bin/python experiments/extract.py family
 ```
 
-The runner sends a Pydantic-generated schema in the prompt, requests JSON, then validates locally. It reports model output, latency, available usage and mismatches. The cases cover missing, ambiguous and focused context, later recall, negation, Hinglish, correction, a visit and two tasks. Scores check expected actions and selected fields. Human review is still needed for semantic support and the wording of clarifications.
+The runner reads SARVAM_API_KEY from the environment or local .env. It prints synthetic outputs including malformed replies, field errors, latency and available usage. Keep real recordings and personal information out of the fixtures.
 
-## Deferred recall
+A pass means selected expectations and structural checks passed. Review free-form predicates, roles, direction, clarification quality and missing facts manually. Dates and quantities remain source text for downstream interpretation. V1's nine-case score and V2's broader checks measure different things.
 
-The [contract](../docs/extraction.md) is narrowed to two proposed actions for this experiment. A missing target with a repayment report can be saved separately as pending evidence. The recall case supplies a synthetic candidate, not a complete retrieval system.
-
-> **User** — क्या मैंने पैसे दिए थे?
-> **Smriti** — आपने कहा था, “उसने बाकी पैसे भी लौटा दिए।” मुझे नहीं पता कि किसने पैसे लौटाए। इससे यह पता नहीं चलता कि आपने भुगतान किया था। अगर याद हो तो बताइए, किसने पैसे लौटाए?
-
-The offline prototype tests reopening the store, quoting the note, unique exact-name clarification, expiry on lookup and deletion. Clarification links evidence only. It never changes balances. The caller supplies expiry as Unix seconds. The experiment uses fictional notes only. It has no background purge, encryption, production graph integration or automatic writes from live predictions.
+The SQLite prototype in pending.py stores unresolved evidence for later recall and supports exact-label clarification, expiry on lookup and deletion. Its tests use temporary storage. Live predictions do not populate it.

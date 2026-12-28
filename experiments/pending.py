@@ -1,4 +1,4 @@
-"""Small local prototype for deferred clarification of synthetic repayments."""
+"""Small local prototype for deferred clarification of synthetic observations."""
 import sqlite3
 
 
@@ -10,12 +10,12 @@ class PendingNotes:
             expires INTEGER NOT NULL, target TEXT, clarification TEXT)""")
 
     def defer(self, note_id, text, claim, captured_at, expires):
-        if (claim.kind != "repayment_reported" or claim.target_id is not None
+        if (not claim.unresolved
                 or not claim.evidence.strip() or claim.evidence not in text):
-            raise ValueError("Expected unresolved repayment evidence")
+            raise ValueError("Expected unresolved evidence")
         with self.db:
             self.db.execute("INSERT INTO notes VALUES(?,?,?,?,NULL,NULL)",
-                            (note_id, text, captured_at, expires))
+                            (note_id, claim.evidence, captured_at, expires))
 
     def pending(self, now):
         with self.db:
@@ -26,13 +26,11 @@ class PendingNotes:
         excerpt = self.pending(now).get(note_id)
         if not excerpt:
             return None
-        return (f'आपने कहा था, “{excerpt}” मुझे नहीं पता कि किसने पैसे लौटाए। '
-                'इससे यह पता नहीं चलता कि आपने भुगतान किया था। '
-                'अगर याद हो तो बताइए, किसने पैसे लौटाए?')
+        return f"आपने कहा था, “{excerpt}” इस बात को लेकर अभी कुछ जानकारी अधूरी है।"
 
-    def clarify(self, note_id, answer, current_loans, now):
+    def clarify(self, note_id, answer, candidates, now):
         """Only an explicit, unique name match can link a note. No ledger writes."""
-        matches = [k for k, name in current_loans.items() if name == answer.strip()]
+        matches = [k for k, name in candidates.items() if name == answer.strip()]
         if not answer.strip() or len(matches) != 1:
             return False
         with self.db:
