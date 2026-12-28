@@ -42,3 +42,7 @@ The runner reads SARVAM_API_KEY from the environment or local .env. It prints sy
 A pass means selected expectations and structural checks passed. Review free-form predicates, roles, direction, clarification quality and missing facts manually. Dates and quantities remain source text for downstream interpretation. V1's nine-case score and V2's broader checks measure different things.
 
 The SQLite prototype in pending.py stores unresolved evidence for later recall and supports exact-label clarification, expiry on lookup and deletion. Its tests use temporary storage. Live predictions do not populate it.
+
+### Context at clarification time
+
+In the V3 review demo, the calendar time is a synthetic input. The helper reads still-pending evidence by ID at delivery, includes explicitly linked pending excerpts and ends with one question. The demo supplies the alternatives. It has no calendar integration or automatic selection of related records.

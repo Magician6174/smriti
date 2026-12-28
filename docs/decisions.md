@@ -112,3 +112,9 @@ Replace the domain-specific V1 categories with independent semantic fields. Use 
 The long-term goal is companionship throughout a person's life. Smriti can speak only from recorded evidence, and a long relationship still permits selective forgetting.
 
 V2 passed 11 of 23 strict checks. Candidate retrieval and recall were conflated, and optional details often appeared as unresolved issues. [V3](extraction.md) separates interpretation from identity, clarification and memory operations. Keep Hindi as the initial evaluation language. Explore embedding-based concept suggestions and use descriptive choices for people with the same name. Ask only when the answer matters, including close to a task date.
+
+## 28 December · Restore context when asking later
+
+At delivery, remind the person when they spoke and what they said, include directly linked details still available, and restate the verified activity date and time if known. Only then ask one short question. The time chosen to ask does not establish the time of the activity. Recheck pending status and expiry before speaking. Never rely on the person remembering the original conversation. Use a private interaction for the full recap.
+
+The first live V3 sample passed four structural checks. Manual review found an incorrect kinship role (“पिता का पिता” for “ससुर”) and misleading nearest concepts. Similarity alone cannot authorize graph changes. Review argument direction and evaluate phrase-level context and abstention before trusting a match.

@@ -77,3 +77,41 @@ class Tests(unittest.TestCase):
         self.assertEqual(suggest(["भाता है"], None)["भाता है"][0], ("prefers", 1))
         self.assertEqual(CONCEPTS, before)
         post.assert_called_once()
+
+
+class Followups(unittest.TestCase):
+    def setUp(self):
+        from pending import PendingNotes
+        self.notes = PendingNotes(":memory:")
+        self.addCleanup(self.notes.db.close)
+        self.now = datetime(2026, 12, 29, 12, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+        claim = Result.model_validate(sample()).claims[0]
+        for key, text in [("N", claim.evidence), ("C", "जाँच की रिपोर्ट ले जाना।"),
+                          ("X", "निजी बात")]:
+            self.notes.defer(key, text, claim.model_copy(update={"evidence": text}),
+                             (self.now - timedelta(days=1)).isoformat(),
+                             self.now.timestamp() + 3600, needs_resolution=True)
+
+    def test_context_at_delivery(self):
+        from memory import spoken_followup
+        due = self.now + timedelta(hours=3)
+        item = Clarification("N", "कहाँ जाना है?", due, context_ids=("C",), activity_at=due)
+        _, output = spoken_followup([item], self.notes, self.now)
+        self.assertIn("28 दिसंबर", output)
+        self.assertIn("जाँच की रिपोर्ट", output)
+        self.assertIn("वहाँ कल जाना है", output)
+        self.assertIn("29 दिसंबर दोपहर 3 बजे", output)
+        self.assertTrue(output.endswith(item.question))
+        self.assertNotIn("निजी बात", output)
+        self.notes.forget("C")
+        self.assertNotIn("रिपोर्ट", spoken_followup([item], self.notes, self.now)[1])
+        self.notes.forget("N")
+        self.assertIsNone(spoken_followup([item], self.notes, self.now))
+
+    def test_no_invented_time_or_stale_question(self):
+        from memory import spoken_followup
+        item = Clarification("N", "कहाँ जाना है?", self.now)
+        self.assertNotIn("बजे", spoken_followup([item], self.notes, self.now)[1])
+        self.assertIsNone(spoken_followup([item], self.notes, self.now + timedelta(hours=2)))
+        self.notes.clarify("N", "घर", {"A": "घर"}, self.now.timestamp())
+        self.assertIsNone(spoken_followup([item], self.notes, self.now))

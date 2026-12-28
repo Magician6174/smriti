@@ -5,7 +5,7 @@ from pathlib import Path
 
 from extract import Result, score
 from hindi import CASES
-from memory import Candidate, Clarification, choice_question, next_question, resolve
+from memory import Candidate, Clarification, resolve, spoken_followup
 from pending import PendingNotes
 
 
@@ -26,21 +26,23 @@ def demo():
     now = datetime(2026, 12, 28, 9, tzinfo=timezone(timedelta(hours=5, minutes=30)))
     # Scenario supplies a known appointment time from a calendar.
     due = now + timedelta(hours=30)
-    item = Clarification("N1", choice_question(options), due)
+    item = Clarification("N1", f"आपको कहाँ जाना है, {options[0].label} या {options[1].label}?",
+                         due, activity_at=due)
     with TemporaryDirectory() as tmp:
         notes = PendingNotes(Path(tmp) / "notes.db")
         try:
             notes.defer(item.note_id, case.text, result.claims[0], now.isoformat(),
                         int((due + timedelta(days=1)).timestamp()), needs_resolution=True)
-            print(notes.recall(item.note_id, now.timestamp()))
-            if next_question([item], now) is None:
+            if spoken_followup([item], notes, now) is None:
                 print("अभी कोई सवाल नहीं।")
-            question = next_question([item], now + timedelta(hours=6))
-            if question:
-                print(question.question)
+            later = due - timedelta(hours=3)
+            prompt = spoken_followup([item], notes, later)
+            if prompt:
+                note_id, spoken = prompt
+                print(spoken)
                 answer = "क्लिनिक"
                 print(answer)
-                if notes.clarify(item.note_id, answer, {p.id: p.label for p in options}, (now + timedelta(hours=6)).timestamp()):
+                if notes.clarify(note_id, answer, {p.id: p.label for p in options}, later.timestamp()):
                     print("जगह की पुष्टि हो गई।")
         finally:
             notes.db.close()

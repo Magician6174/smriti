@@ -87,6 +87,8 @@ class Clarification:
     consequential_now: bool = False
     needed: bool = True
     snoozed_until: datetime | None = None
+    context_ids: tuple[str, ...] = ()  # related evidence in narrative order
+    activity_at: datetime | None = None  # independently verified, never the prompt time
 
 
 def choice_question(candidates):
@@ -102,3 +104,37 @@ def next_question(items, now, lead=timedelta(days=1)):
                 and (not q.snoozed_until or q.snoozed_until <= now)
                 and (q.consequential_now or (q.due and q.due <= now + lead))]
     return min(eligible, key=lambda q: (not q.consequential_now, q.due or now), default=None)
+
+_MONTHS = "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
+
+
+def _day(dt, now):
+    day = dt.astimezone(now.tzinfo) if dt.tzinfo else dt
+    year = f" {day.year}" if day.year != now.year else ""
+    return f"{day.day} {_MONTHS[day.month - 1]}{year}"
+
+
+def spoken_followup(items, notes, now, lead=timedelta(days=1)):
+    """Recheck live evidence at delivery. Only use explicitly linked context."""
+    available = notes.pending(now.timestamp())
+    item = next_question([i for i in items if i.note_id in available], now, lead)
+    if item is None:
+        return None
+    parts = []
+    for note_id in dict.fromkeys((*item.context_ids, item.note_id)):
+        row = notes.evidence(note_id, now.timestamp())
+        if row is None:
+            if note_id == item.note_id:
+                return None
+            continue
+        excerpt, captured = row
+        when = _day(datetime.fromisoformat(captured), now)
+        parts.append(f"{when} को आपने कहा था, “{excerpt}”")
+    if item.activity_at is not None:
+        dt = item.activity_at.astimezone(now.tzinfo)
+        hour = dt.hour % 12 or 12
+        period = ("रात" if dt.hour < 5 or dt.hour >= 20 else "सुबह" if dt.hour < 12
+                  else "दोपहर" if dt.hour < 17 else "शाम")
+        minutes = f":{dt.minute:02d}" if dt.minute else ""
+        parts.append(f"कैलेंडर में इसका समय {_day(dt, now)} {period} {hour}{minutes} बजे है।")
+    return item.note_id, " ".join([*parts, item.question])

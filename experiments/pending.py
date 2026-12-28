@@ -22,6 +22,10 @@ class PendingNotes:
             self.db.execute("DELETE FROM notes WHERE expires <= ?", (now,))
             return dict(self.db.execute("SELECT id, excerpt FROM notes WHERE target IS NULL"))
 
+    def evidence(self, note_id, now):
+        return self.db.execute("""SELECT excerpt, captured_at FROM notes
+            WHERE id=? AND target IS NULL AND expires>?""", (note_id, now)).fetchone()
+
     def recall(self, note_id, now):
         excerpt = self.pending(now).get(note_id)
         if not excerpt:
