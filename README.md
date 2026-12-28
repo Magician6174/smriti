@@ -4,7 +4,7 @@
 
 Smriti aims to be a lifelong Hindi-first voice companion for older adults who have difficulty remembering everyday conversations and commitments, including people experiencing memory changes after a stroke. Its goal is to support independence. It provides no diagnosis or treatment.
 
-**Project status — design stage, 26 December 2026.** This repository documents the proposed experience and engineering decisions for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon). A local Sarvam chat call succeeded. The companion workflows are still in design.
+**Project status — design stage, 26 December 2026.** This repository documents the proposed experience and engineering decisions for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon). Hindi extraction and local graph storage are experimental. The complete companion is still in design.
 
 ## Why Smriti?
 

@@ -66,7 +66,7 @@ class Tests(unittest.TestCase):
     def test_embedding_batch(self, post):
         def fake(*args, **kw):
             texts = kw["json"]["input"]
-            rows = [{"index": i, "embedding": [1, 0] if t.endswith(("भाता है", "पसंद होना")) else [0, 1]}
+            rows = [{"index": i, "embedding": [1, 0] if t.endswith(("भाता है", "पसंद होना", "अच्छा लगना")) else [0, 1]}
                     for i, t in enumerate(texts)]
             from unittest.mock import Mock
             response = Mock()
@@ -74,7 +74,7 @@ class Tests(unittest.TestCase):
             return response
         post.side_effect = fake
         before = dict(CONCEPTS)
-        self.assertEqual(suggest(["भाता है"], None)["भाता है"][0], ("prefers", 1))
+        self.assertEqual(suggest(["भाता है"], None)["भाता है"], "prefers")
         self.assertEqual(CONCEPTS, before)
         post.assert_called_once()
 

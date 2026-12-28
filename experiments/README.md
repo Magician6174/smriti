@@ -17,7 +17,27 @@ For a live trial run one of these commands. A single case uses one chat request,
 
 The [Hindi cases](hindi.py) supply only the utterance to the model. The [extractor](extract.py) validates local mention links and source spans. Review the printed output, including roles, relationship direction, conditions and omissions. A structural pass alone cannot establish semantic accuracy. Use synthetic inputs only.
 
-The [review helpers](memory.py) can compare known names and context, prioritize a question or rank predicates against a small Hindi concept list. The [offline example](review.py) uses a hand-authored extraction and a supplied appointment time. It runs the clarification steps separately from live extraction. No production graph writes, scheduled notifications or spoken playback are implemented.
+The [review helpers](memory.py) can compare known names and context, prioritize a question or group evidence under a fixed vocabulary. The [offline example](review.py) uses a hand-authored extraction and a supplied appointment time. It runs the clarification steps separately from live extraction. No production graph writes, scheduled notifications or spoken playback are implemented.
+
+## Local graph and fixed vocabulary
+
+Use embeddings to consolidate wording under the six existing labels. No new concept is created. The optional embedding request now sends complete synthetic evidence spans and the Hindi reference expressions. A single batch can check two paraphrase pairs and two out-of-scope statements without running chat extraction.
+
+```sh
+.venv/bin/python experiments/group.py
+```
+
+To save a fresh synthetic sample locally and review it, use the commands below. The first command makes four chat requests and one optional embedding batch. Omit --embeddings to store evidence without labels. The remaining commands are offline.
+
+```sh
+.venv/bin/python experiments/extract.py sample --embeddings --store smriti.sqlite
+.venv/bin/python experiments/graph.py smriti.sqlite --text मोहन
+.venv/bin/python experiments/graph.py smriti.sqlite --concept located_at
+```
+
+Storage is opt-in. Each run appends new observations, including structurally grounded claims that fail semantic checks. These are experimental records. Review them before using any answer. The local database is unencrypted. Use synthetic examples only.
+
+The SQLite graph links memories to observations, claims and their local mentions. A caller can append observations to a known memory ID. Mentions with matching text are not automatically merged. Recall returns the evidence, modality and polarity. Graph.forget removes a whole topic and its dependents. Exercise persistence and deletion with the offline tests. Selective redaction within shared audio, deduplication across repeated imports and production reminders remain open.
 
 ## Historical V2
 

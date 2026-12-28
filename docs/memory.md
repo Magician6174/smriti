@@ -94,7 +94,7 @@ The application should own arithmetic, validation, scheduling and deletion. The 
 
 ## Decisions still open
 
-1. Compare Neo4j and SQLite with node and edge tables using the loan timeline, correction and shared-source deletion tests. Neo4j offers Cypher and graph visualization. SQLite offers simpler embedded deployment. Consider NetworkX for exploratory analysis. Defer embeddings until retrieval tests identify a need.
+1. Evaluate the SQLite prototype against real retrieval needs before considering a separate graph service. See the [offline graph tests](../experiments/test_graph.py).
 2. Decide which facts require immediate spoken confirmation, especially ambiguous speaker roles, names, dates and amounts.
 3. Choose grace periods, raw audio handling and recovery behavior. Decide how to handle a deletion that invalidates a derived balance.
 4. Verify notifications on the target locked phone, including after a restart. If web delivery is insufficient, evaluate a small Android client. Disclose any foreground-only demo limitation.

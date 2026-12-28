@@ -2,22 +2,23 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from math import hypot, isfinite, sumprod
+from types import MappingProxyType
 
 import httpx
 
 
-CONCEPTS = {
+CONCEPTS = MappingProxyType({
     "located_at": ("स्थित होना", "रखा होना"),
     "prefers": ("पसंद होना", "अच्छा लगना"),
     "visited": ("मिलने आना", "भेंट करने आना"),
     "available": ("उपलब्ध होना", "मौजूद होना"),
     "completed": ("पूरा करना", "समाप्त करना"),
     "invited": ("निमंत्रण देना", "बुलावा देना"),
-}
+})
 
 
 def rank(phrases, vectors):
-    """Compare each predicate to the closest alias per concept. Never auto-merge."""
+    """Return a fixed retrieval label or None for each phrase."""
     unit = {}
     dimensions = set()
     for phrase, vector in vectors.items():
@@ -30,9 +31,19 @@ def rank(phrases, vectors):
         raise ValueError("inconsistent embedding sizes")
     output = {}
     for p in phrases:
-        scores = [(concept, max(sumprod(unit[p], unit[a]) for a in aliases))
-                  for concept, aliases in CONCEPTS.items()]
-        output[p] = sorted(scores, key=lambda item: item[1], reverse=True)[:2]
+        # Require agreement between two independent reference expressions.
+        neighbors = sorted(((sumprod(unit[p], unit[a]), concept)
+                            for concept, aliases in CONCEPTS.items() for a in aliases),
+                           reverse=True)
+        first, second, third = neighbors[:3]
+        candidate = first[1]
+        left, right = CONCEPTS[candidate]
+        cohesion = sumprod(unit[left], unit[right])
+        # Experimental retrieval grouping only. Never change the vocabulary.
+        consistent = (second[1] == candidate and second[0] > third[0]
+                      and second[0] >= max(0, cohesion) - 1e-9)
+        output[p] = next((k for k, pair in CONCEPTS.items() if p in pair),
+                         candidate if consistent else None)
     return output
 
 

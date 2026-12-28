@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 from time import monotonic
 from typing import Literal
@@ -104,13 +105,14 @@ def score(case, result):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("case", choices=list(CASES) + ["all", "sample"])
-    parser.add_argument("--embeddings", action="store_true", help="Rank predicate candidates in a separate request")
+    parser.add_argument("--embeddings", action="store_true", help="Group evidence under fixed concepts in one extra request")
+    parser.add_argument("--store", type=Path, help="Append synthetic results to a local SQLite file")
     args = parser.parse_args()
     from sarvamai import SarvamAI
     token = key()
     client = SarvamAI(api_subscription_key=token)
     names = list(CASES) if args.case == "all" else list(CASES)[:4] if args.case == "sample" else [args.case]
-    predicates = []
+    records = []
     passed = 0
     for name in names:
         case = CASES[name]
@@ -135,11 +137,18 @@ def main():
         print("FAIL " + ", ".join(errors) if errors else "PASS")
         passed += not errors
         if not result.grounding_errors(case.text):
-            predicates.extend(c.predicate for c in result.claims)
+            records.append((name, case.text, result, datetime.now(timezone.utc)))
     print(f"{passed}/{len(names)} passed")
-    if args.embeddings and predicates:
+    labels = {}
+    if args.embeddings and records:
         from memory import suggest
-        print("Suggestions only", suggest(predicates, token))
+        labels = suggest([c.evidence for _, _, result, _ in records for c in result.claims], token)
+        print("Retrieval hints only", labels)
+    if args.store:
+        from graph import Graph
+        with Graph(args.store) as graph:
+            for name, text, result, captured in records:
+                print("Saved", name, graph.capture(name, text, result, captured, labels))
     return int(passed != len(names))
 
 

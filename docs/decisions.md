@@ -118,3 +118,9 @@ V2 passed 11 of 23 strict checks. Candidate retrieval and recall were conflated,
 At delivery, remind the person when they spoke and what they said, include directly linked details still available, and restate the verified activity date and time if known. Only then ask one short question. The time chosen to ask does not establish the time of the activity. Recheck pending status and expiry before speaking. Never rely on the person remembering the original conversation. Use a private interaction for the full recap.
 
 The first live V3 sample passed four structural checks. Manual review found an incorrect kinship role (“पिता का पिता” for “ससुर”) and misleading nearest concepts. Similarity alone cannot authorize graph changes. Review argument direction and evaluate phrase-level context and abstention before trusting a match.
+
+## Fixed ontology and first persistent graph
+
+Embedding similarity should reduce the number of representations of the same meaning. Freeze the six retrieval concepts. Never create a label from an unmatched phrase. Preserve the source statement even when the classifier abstains. Keep the original predicate as evidence of interpretation, separate from the retrieval label.
+
+Use SQLite for the first local graph to keep the prototype runnable without a database service. This is a storage choice for the experiment. Reconsider it if graph traversal or synchronization requires more.
