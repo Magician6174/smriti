@@ -30,6 +30,8 @@ Smriti moves the follow-up to Saturday. A visit alone would still leave the repa
 
 ## Design notes
 
+- [Phase 2 experiments](experiments/README.md) test schema-guided extraction and deferred clarification.
+
 - [Memory schema V0.1](docs/schema.md) defines graph constraints and walks through a fictional multi-day job.
 
 - [Discussion and decisions](docs/decisions.md) records how the design evolved and the scenarios we plan to test.

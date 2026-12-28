@@ -94,3 +94,11 @@ The first workflows are the repair, invitation, temporary errand and unknown out
 ## Next experiment
 
 Start with paired text examples that differ by one fact, such as “आए थे” versus “काम कर दिया” or “पैसे दिए” versus “पैसे देने हैं”. Check the extracted evidence, proposed graph change and whether a clarification is necessary. Include an unresolved pronoun case where the correct output changes no existing record. Review suggested vocabulary additions using synthetic examples before speech testing.
+
+## 28 December · What should the LLM return?
+
+Use [schema-guided extraction](extraction.md) from the first experiment. Return both evidence-backed interpretations and proposed operations in a single response. The memory manager retrieves context, checks proposals and owns any writes. No separate model is required for the manager. Compare the same utterance under different contexts to measure reference resolution and appropriate clarification. Skip the unguided run.
+
+## 28 December · Clarification can wait
+
+A person may recognize an earlier statement when it is replayed much later. Preserve the original evidence, timestamp and unresolved reference under a retention policy, even when conversational focus expires. Offer clarification without forcing a reply. A later question can retrieve the quote with a warning about uncertainty. Link only after clarification against current candidates. A report of someone returning money cannot establish that the user made an outgoing payment. See the [Phase 2 experiment](../experiments/README.md).
