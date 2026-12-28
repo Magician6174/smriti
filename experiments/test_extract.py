@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from cases import CASES
-from extract import PROMPT, Result, messages, score
+from extract_v2 import PROMPT, Result, messages, score
 from pending import PendingNotes
 
 
@@ -55,7 +55,7 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "notes.db"
             notes = PendingNotes(path)
-            notes.defer("N1", self.case.text, example().claims[0], "2026-12-28", 200)
+            notes.defer("N1", self.case.text, example().claims[0], "2026-12-28", 200, needs_resolution=True)
             notes.db.close()
             notes = PendingNotes(path)
             try:
@@ -72,7 +72,7 @@ class Tests(unittest.TestCase):
     def test_expiry(self):
         notes = PendingNotes(":memory:")
         self.addCleanup(notes.db.close)
-        notes.defer("N1", self.case.text, example().claims[0], "2026-12-28", 200)
+        notes.defer("N1", self.case.text, example().claims[0], "2026-12-28", 200, needs_resolution=True)
         self.assertIsNone(notes.recall("N1", 200))
 
 

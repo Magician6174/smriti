@@ -9,8 +9,8 @@ class PendingNotes:
             id TEXT PRIMARY KEY, excerpt TEXT NOT NULL, captured_at TEXT NOT NULL,
             expires INTEGER NOT NULL, target TEXT, clarification TEXT)""")
 
-    def defer(self, note_id, text, claim, captured_at, expires):
-        if (not claim.unresolved
+    def defer(self, note_id, text, claim, captured_at, expires, *, needs_resolution):
+        if (not needs_resolution
                 or not claim.evidence.strip() or claim.evidence not in text):
             raise ValueError("Expected unresolved evidence")
         with self.db:

@@ -106,3 +106,9 @@ A person may recognize an earlier statement when it is replayed much later. Pres
 ## 28 December · Generalize the extraction experiment
 
 Replace the domain-specific V1 categories with independent semantic fields. Use one scenario description and a field glossary for all inputs. Leave predicates and roles open for the model to infer. Keep evaluation examples, prompt tuning and graph vocabulary approval separate. See [V2 extraction](extraction.md).
+
+## 28 December · Hindi first, with clarification when useful
+
+The long-term goal is companionship throughout a person's life. Smriti can speak only from recorded evidence, and a long relationship still permits selective forgetting.
+
+V2 passed 11 of 23 strict checks. Candidate retrieval and recall were conflated, and optional details often appeared as unresolved issues. [V3](extraction.md) separates interpretation from identity, clarification and memory operations. Keep Hindi as the initial evaluation language. Explore embedding-based concept suggestions and use descriptive choices for people with the same name. Ask only when the answer matters, including close to a task date.

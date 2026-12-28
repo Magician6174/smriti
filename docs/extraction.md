@@ -1,6 +1,16 @@
-# General extraction V2
+# Hindi extraction V3
 
-[Run the experiment](../experiments/README.md) · [Field definitions](../experiments/extract.py) · [Decisions](decisions.md)
+[Run the experiments](../experiments/README.md) · [Current fields](../experiments/extract.py)
+
+1. **Extract.** A mention has a local ID, verbatim text and broad type. Claims carry supporting words, intent, a Hindi predicate, participants and details, polarity, modality and time. Arguments can link to a mention. Store “डालने” as evidence even if the base predicate is “डालना”. No persistent identity or state change is assigned here.
+2. **Normalize.** Optionally rank two concepts by maximum cosine similarity to their Hindi aliases using [EmbeddingGemma 2](https://docs.sarvam.ai/api/token-factory/models/embeddinggemma-2). Only predicate strings and the alias vocabulary enter this additional request. Similarity is a retrieval signal. Validate meaning, roles, direction, polarity and time separately before approving a mapping. No automatic alias addition or numeric cutoff. A novel phrase may match neither suggestion.
+3. **Resolve.** Look up candidate entities independently of concepts. Two people called रमेश can share a label. Compare the active topic and explicit conversation focus. Conflicting evidence leaves the reference open. The experimental helper takes a prefiltered candidate set and exact aliases. Frequency of recorded contact cannot establish identity. Never read internal IDs aloud.
+4. **Assess consequences.** Missing optional detail requires no question. Keep uncertainty in the claim. If an unresolved detail affects a future task, offer a single question near the deadline. The helper uses a configurable 24-hour lead for demonstration. Prioritize consequential decisions that cannot wait. Respect snoozes and leave skipped observations available under retention rules.
+5. **Manage memory.** Recheck evidence, scope and current state before any persistent change. A visit need not complete a job. The prototype links a confirmed answer to a pending note only. Full state transitions remain future work.
+
+## Historical V2
+
+[Run the experiment](../experiments/README.md) · [Field definitions](../experiments/extract_v2.py) · [Decisions](decisions.md)
 
 The model receives Smriti's purpose, the meaning of each field, the utterance and available context. It sees no example answers, task-specific instructions or evaluation labels. This is an interpretation layer before graph validation.
 
